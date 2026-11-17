@@ -101,7 +101,12 @@ import('./scene.js')
     ready();
   });
 
-/* ───────── Reveal: résumé title + staggered timeline entries ───────── */
+/* ───────── Demo reel mode (only with ?demo in the address; see demo.js) ───────── */
+
+const demoMode = new URLSearchParams(location.search).get('demo');
+if (demoMode !== null) import('./demo.js').then((m) => m.initDemo(demoMode));
+
+/* ───────── Reveal: resume title + staggered timeline entries ───────── */
 
 $$('.tl-entry').forEach((entry) => {
   $$('.tl-item', entry).forEach((el, n) => el.style.setProperty('--n', n));
