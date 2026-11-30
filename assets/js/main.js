@@ -15,6 +15,13 @@ const isMobile = () => innerWidth <= 640;
 /* ───────── Work details (edit these to change what opens from the gallery) ───────── */
 
 const WORKS = {
+  kagaz: {
+    title: 'Kagaz AI: Multi-Agent Document Assistant',
+    sub: 'Multi-agent AI system  ·  Fetch.ai',
+    tags: ['Fetch.ai', 'LLMs', 'Autonomous agents'],
+    body: ['A multi-agent AI system built on Fetch.ai that guides users through document and education-loan questions.'],
+    list: ['Autonomous agents that pick the right tool for each question', 'LLM-driven guidance', 'Connects to external data sources'],
+  },
   sharedesk: {
     title: 'ShareDesk Workplace',
     sub: 'Enterprise collaboration platform  ·  Nuberg Engineering Ltd',
@@ -81,10 +88,13 @@ function ready() {
   arc.style.strokeDashoffset = '0';
   setTimeout(() => {
     body.classList.add('is-ready');
+    $('#about-title').classList.add('show');
     loading.classList.add('is-hidden');
     setTimeout(() => loading.remove(), 1100);
   }, 400);
 }
+
+let stage = null;
 
 // Never leave the visitor on the loader if the 3D stage is slow or unavailable.
 const bootTimeout = setTimeout(ready, 7000);
@@ -93,7 +103,7 @@ initNoise($('#noise'), { animate: !reducedMotion });
 
 import('./scene.js')
   .then((m) => m.initScene($('#stage'), { reducedMotion }))
-  .then((stage) => { window.__stage = stage; clearTimeout(bootTimeout); ready(); })
+  .then((s) => { stage = s; window.__stage = s; clearTimeout(bootTimeout); ready(); })
   .catch((err) => {
     console.warn('[portfolio] 3D stage unavailable, using a static background.', err);
     body.classList.add('no-webgl');
@@ -233,3 +243,22 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) closeDetail();
 });
 addEventListener('keydown', (e) => e.key === 'Escape' && closeDetail());
+
+// Click the character to bounce it (not when clicking links, buttons or the work detail)
+addEventListener('pointerdown', (e) => {
+  if (reducedMotion || e.target.closest?.('a, button, input, textarea, .wk-detail, .flip')) return;
+  if (e.clientX > innerWidth * 0.15 && e.clientX < innerWidth * 0.85) stage?.poke();
+});
+
+// Flip cards: a tap turns them over; Enter or Space does the same from the keyboard
+document.addEventListener('click', (e) => {
+  const card = e.target.closest('.flip');
+  if (card && !e.target.closest('a')) card.classList.toggle('is-flipped');
+});
+addEventListener('keydown', (e) => {
+  const f = document.activeElement;
+  if ((e.key === 'Enter' || e.key === ' ') && f?.classList?.contains('flip')) {
+    e.preventDefault();
+    f.classList.toggle('is-flipped');
+  }
+});

@@ -138,6 +138,8 @@ function buildCharacter() {
     uGazeAmp: { value: LIFE.gaze },
     uFocus: { value: new THREE.Vector2(0.5, 0.8) },
     uBlur: { value: 0 },
+    uRip: { value: new THREE.Vector3() },
+    uRipT: { value: 0 },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -173,6 +175,8 @@ function buildCharacter() {
       uniform float uMix, uGazeAmp, uBlur;
       uniform vec4 uEyesA, uEyesB;
       uniform vec2 uEyeRA, uEyeRB, uPxA, uPxB, uGaze, uFocus;
+      uniform vec3 uRip;
+      uniform float uRipT;
       varying vec2 vUv;
 
       // Eye-follow: the iris and pupil slide towards the gaze direction. The pull is strongest
@@ -203,12 +207,18 @@ function buildCharacter() {
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
       void main() {
+        // Liquid cursor trail: where the pointer has just passed, the image ripples outwards and settles.
+        vec2 dr = vUv - uRip.xy;
+        float rd = length(dr * vec2(1.0, 0.7));
+        float wave = sin(rd * 80.0 - uRipT * 10.0) * exp(-rd * 7.0);
+        vec2 uvR = vUv + normalize(dr + vec2(1e-5)) * wave * uRip.z * 0.011;
+
         vec2 d = (vUv - uFocus) * vec2(1.0, 1.5);
         float radius = uBlur * smoothstep(0.07, 0.42, length(d)) * 0.011;
         float spin = hash(gl_FragCoord.xy) * 6.2831;
 
-        vec4 a = soft(uTexA, look(vUv, uEyesA, uEyeRA, uPxA), radius, spin);
-        vec4 b = uMix > 0.0 ? soft(uTexB, look(vUv, uEyesB, uEyeRB, uPxB), radius, spin) : a;
+        vec4 a = soft(uTexA, look(uvR, uEyesA, uEyeRA, uPxA), radius, spin);
+        vec4 b = uMix > 0.0 ? soft(uTexB, look(uvR, uEyesB, uEyeRB, uPxB), radius, spin) : a;
 
         // Pose change: a grainy wipe that travels from the head down to the feet.
         float edge = (1.0 - vUv.y) + (hash(floor(vUv * vec2(160.0, 240.0))) - 0.5) * 0.09;
@@ -292,6 +302,14 @@ export async function initScene(canvas, { reducedMotion = false } = {}) {
   let tilt = 0;
   let poseMix = 0;
   let flip = 0; // the turn-around into the works section, in radians
+
+  // Click spring (squash and stretch) and cursor-ripple state
+  let pokeX = 0, pokeV = 0;
+  const rip = { u: 0.5, v: 0.5, z: 0 };
+  const hitPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const hit = new THREE.Vector3();
+  const ray = new THREE.Raycaster();
+  let lastHit = null;
 
   // Scroll position → a continuous shot index: 0 = hero, k = résumé entry k, M+1 = works.
   function shotIndex() {
@@ -455,7 +473,34 @@ export async function initScene(canvas, { reducedMotion = false } = {}) {
     g.rotation.y = tilt + (reducedMotion ? 0 : flip);
     g.rotation.x = damp(g.rotation.x, -look.y * LIFE.tilt * 0.45 * still, 5, dt);
     g.position.y = Math.sin(t * 1.1) * 0.02 * still - (1 - intro) * 0.5;
-    g.scale.setScalar(1 + Math.sin(Math.PI * poseMix) * 0.025);
+    // Click spring: a squash-and-stretch that settles
+    pokeV += (-46 * pokeX - 5.5 * pokeV) * dt;
+    pokeX += pokeV * dt;
+    const pop = 1 + Math.sin(Math.PI * poseMix) * 0.025;
+    g.scale.set(pop * (1 - pokeX * 0.035), pop * (1 + pokeX * 0.05), 1);
+
+    // Cursor ripple: find where the pointer is on the card and how fast it is moving
+    ray.setFromCamera(pointer, camera);
+    let onCard = false;
+    if (hasPointer && ray.ray.intersectPlane(hitPlane, hit)) {
+      const u = hit.x / CARD.w + 0.5;
+      const v = (hit.y - g.position.y) / CARD.h + 0.5;
+      onCard = Math.abs(u - 0.5) < 0.6 && v > -0.2 && v < 1.2;
+      if (onCard) {
+        const speed = lastHit ? Math.hypot(u - lastHit.u, v - lastHit.v) / Math.max(dt, 1e-3) : 0;
+        lastHit = { u, v };
+        rip.u = u;
+        rip.v = v;
+        const target = reducedMotion ? 0 : Math.min(1, speed * 0.35);
+        rip.z = damp(rip.z, target, target > rip.z ? 12 : 2.2, dt);
+      }
+    }
+    if (!onCard) {
+      lastHit = null;
+      rip.z = damp(rip.z, 0, 2.2, dt);
+    }
+    U.uRip.value.set(rip.u, rip.v, rip.z);
+    U.uRipT.value = t;
 
     renderer.render(scene, camera);
   }
@@ -464,5 +509,10 @@ export async function initScene(canvas, { reducedMotion = false } = {}) {
   frame(); // make sure there is a first frame before the loader lifts
 
   // `uniforms` and `shots` are exposed for tuning from the console (window.__stage).
-  return { three: { scene, camera, renderer, character: character.group }, uniforms: U, shots };
+  return {
+    three: { scene, camera, renderer, character: character.group },
+    uniforms: U,
+    shots,
+    poke: () => { pokeV += 6.5; },
+  };
 }

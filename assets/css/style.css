@@ -1684,3 +1684,49 @@ a.wk-line-btn { text-decoration: none; }
     -webkit-backdrop-filter: blur(6px);
   }
 }
+
+/* ───────── Flip cards: the gallery covers turn over to show a line about the section ───────── */
+.flip { perspective: 900px; border: none; background: none; overflow: visible; }
+.flip:focus-visible { outline: 2px solid #ffd9b3; outline-offset: 4px; }
+.flip-inner {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.flip.is-flipped .flip-inner { transform: rotateY(180deg); }
+.flip-face {
+  position: absolute; inset: 0; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--line);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.flip-front { background-repeat: no-repeat; background-position: 50% 4%, 0 0; background-size: 150% auto, 100% 100%; }
+.flip-back {
+  transform: rotateY(180deg);
+  display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  padding: 14px 16px;
+  background: rgba(13, 17, 25, 0.96);
+  color: var(--ink);
+}
+.flip-back b { font-size: 14px; font-weight: 600; letter-spacing: 0.02em; }
+.flip-back p { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.flip-back a {
+  align-self: flex-start; font-size: 12px; color: #ffd9b3;
+  border-bottom: 1px solid rgba(255, 217, 179, 0.4); padding-bottom: 1px;
+}
+.flip-back a:hover { border-bottom-color: #ffd9b3; }
+@media (hover: hover) and (pointer: fine) {
+  .flip:hover .flip-inner { transform: rotateY(180deg); }
+}
+
+/* ───────── Headings wipe in from the left ───────── */
+.wipe {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wipe.show, .reveal.wipe.show { clip-path: inset(0 0 0 0); }
+.reveal.wipe { transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), clip-path 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner, .wipe, .reveal.wipe { transition: none !important; }
+  .wipe { clip-path: none; }
+}
