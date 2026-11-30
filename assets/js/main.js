@@ -21,6 +21,7 @@ const WORKS = {
     tags: ['Fetch.ai', 'LLMs', 'Autonomous agents'],
     body: ['A multi-agent AI system built on Fetch.ai that guides users through document and education-loan questions.'],
     list: ['Autonomous agents that pick the right tool for each question', 'LLM-driven guidance', 'Connects to external data sources'],
+    link: { href: 'https://github.com/aryanty4gi/kagaz-ai', label: 'View the source on GitHub' },
   },
   sharedesk: {
     title: 'ShareDesk Workplace',
