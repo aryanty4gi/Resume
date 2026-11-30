@@ -1,0 +1,4 @@
+# Source tools and raw images are kept in the repo but not published
+tools/
+README.md
+THIRD_PARTY_LICENSES.md

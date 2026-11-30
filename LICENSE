@@ -1,0 +1,11 @@
+Copyright (c) 2026 Aryan Tyagi. All rights reserved.
+
+This website, including its text, the cartoon character artwork in
+assets/character/, the résumé and project content, the CV, and the site's own
+code and design, may not be copied, modified, redistributed or reused without
+written permission from the author.
+
+Exception: portions of the stylesheet and scroll-to-camera approach are adapted
+from sen-3d-resume, which is MIT-licensed. Those portions remain under the MIT
+License, with its notice reproduced in THIRD_PARTY_LICENSES.md. Third-party
+libraries and fonts keep their own licenses listed there.
